@@ -1,6 +1,6 @@
 # 🤖 Arbeitsanweisung für Übersetzungs-Agenten (EN ➡️ DE)
 
-Diese Datei sagt einem KI-Agenten, **wie** er Nextcloud-Strings übersetzt oder bestehende Übersetzungen korrigiert. **Was** gilt, steht in der [readme.md](readme.md): Die dort beschlossenen Regeln haben immer Vorrang. Steht hier etwas im Widerspruch zur readme, gilt die readme.
+Diese Datei sagt einem KI-Agenten, **wie** er Nextcloud-Strings übersetzt oder bestehende Übersetzungen korrigiert und **Was** gilt.
 
 ## 📜 1. Die Regeln für Nextcloud KI-Übersetzungen
 
@@ -93,9 +93,9 @@ Ohne diese Angaben übersetzt der Agent nicht, sondern fragt nach:
 | master / slave | – | keine Master/Slave-Formulierungen; `Master password` ➡️ `Hauptpasswort` |
 | restrict | einschränken / beschränken | Entscheidung im Einzelfall, der Duden gibt keine klare Vorgabe |
 | paused | angehalten / pausiert | kein fester Begriff; bei Musik "pausiert" |
-| Smart Picker | Smart Picker | bleibt vorerst als Eigenname unübersetzt |
-| user | Benutzer | nicht "Nutzer", nur für Nextcloud-Konten; Ausnahmen siehe 4.1 |
-| Team folder | Team-Ordner | (nicht Teamordner) |
+| Smart Picker | Smart Picker | bleibt als Eigenname unübersetzt |
+| user | Benutzer | nicht "Nutzer", nur für Nextcloud-Konten|
+| team folder | Team-Ordner | (nicht Teamordner) |
 | group folder | Gruppenordner | eigenes Konzept neben "Team folder" ➡️ "Team-Ordner" (4.3), beide nicht vermischen |
 | *n* times | `%n-mal`, `3-mal`, ausgeschrieben `dreimal` | nicht `%n Mal`; als Nomen aber `zum %n. Mal`, `zum ersten Mal` [Duden](https://www.duden.de/rechtschreibung/mal_zu_irgendeiner_Zeit) |
 
