@@ -2,61 +2,68 @@
 
 Diese Datei sagt einem KI-Agenten, **wie** er Nextcloud-Strings übersetzt oder bestehende Übersetzungen korrigiert. **Was** gilt, steht in der [readme.md](readme.md): Die dort beschlossenen Regeln haben immer Vorrang. Steht hier etwas im Widerspruch zur readme, gilt die readme.
 
----
+## 📜 1. Die Regeln für Nextcloud KI-Übersetzungen
 
-## 1. Eingaben
+### 1.1. Der Nextcloud-Tonfall: de (informell) vs. de_DE (formell)
+Nextcloud unterscheidet strikt zwischen dem lockeren "du" (`de`) und dem geschäftlichen "Sie" (`de_DE`). KIs mischen das gerne innerhalb eines Satzes, wenn man sie nicht zwingt.
+* **KI-Instruktion:** Die Variante wird per System-Prompt fest vorgegeben: für `de` "Verwende ausschließlich 'du' und niemals 'Sie'", für `de_DE` "Verwende ausschließlich 'Sie' und niemals 'du'".
+* **Regel:** Keine passiv-aggressiven oder zu roboterhaften Formulierungen.
+* **Hinweis:** Die direkte Anrede ("du"/"Sie") wo sinnvoll möglich ganz vermieden
+  * `Do you want to delete this file?` ➡️ `Soll diese Datei gelöscht werden?` statt `Willst du …`/`Wollen Sie …`
+* Der Platzhalter "Hier wird nur de_DE verwendet" wird nicht mehr verwendet. Wird eine informelle Übersetzung angefertigt, darf sie **keine** formelle Anrede enthalten – kein Copy & Paste aus `de_DE`.
+
+### 1.2. Variablen, Platzhalter & Code sind heilig
+Nextcloud nutzt in seinen `.json`-, `.po`- und `.js`/`.vue`-Dateien verschiedenste Platzhalter (z. B. `%s`, `%1$s`, `{user}`, `{0}`). KIs neigen dazu, diese "mitzuübersetzen" oder im Satzbau so zu verschieben, dass der Code bricht.
+* **KI-Instruktion:** Alle Platzhalter, HTML-Tags und Formatierungen müssen exakt 1:1 in die Ziel-Zeichenkette übernommen werden. 
+* **Falsch:** `The file %s was deleted` ➡️ `Die Datei % s wurde gelöscht` (Leerzeichen hinzugefügt -> Syntax-Fehler!)
+* **Richtig:** `Die Datei %s wurde gelöscht.`
+
+### 1.3. Eingaben
 
 Ohne diese Angaben übersetzt der Agent nicht, sondern fragt nach:
 
 | Eingabe | Beispiel | Wozu |
 |---|---|---|
 | Sprachvariante | `de` oder `de_DE` | Anrede (Abschnitt 2) |
-| App bzw. Ressource | `spreed`, `files_sharing`, `user_manual` | Bedeutung und Fachbegriffe (readme, Regel 2) |
+| App bzw. Ressource | `spreed`, `files_sharing`, `user_manual` | Bedeutung und Fachbegriffe |
 | Quelltext mit Kontext | `msgctxt`, Kommentare, Fundstelle | Mehrdeutige Wörter wie "Share" |
 | Pluralformen | `msgid_plural` | `%n` steht oft nur in der Pluralform |
 | Vorhandene Übersetzungen der Ressource | heruntergeladene `.po`-Datei | Begriffe einheitlich halten |
 
-## 2. Sprachvarianten
+* Kleinschreibung von "du" in `de` ist **beschlossen**. Der Agent schreibt neue Texte klein (`du`), wie in rund 98 % der vorhandenen Übersetzungen, ändert aber bestehendes "Du" nicht eigenmächtig.
 
-| | `de` (informell) | `de_DE` (formell) |
-|---|---|---|
-| Anrede | du, dich, dir, dein | Sie, Ihnen, Ihr |
-| Aufforderung | Infinitiv oder neutral: `Datei auswählen` | Infinitiv oder neutral: `Datei auswählen` |
-| Frage | `Soll diese Datei gelöscht werden?` | `Soll diese Datei gelöscht werden?` |
-| Verboten | jede formelle Anrede | jede informelle Anrede |
+### 1.4. Harte Regeln (Fehler blockieren die Übernahme)
 
-* Die direkte Anrede wird wo sinnvoll möglich vermieden (readme 4.1). Infinitiv- und Passivformen sind in beiden Varianten identisch und deshalb die erste Wahl.
-* Eine Übersetzung wird nie aus der anderen Variante kopiert und nur "umgestellt". Bei längeren Texten (App-Beschreibungen, Store-Einträge) nach dem Umstellen den ganzen Text auf Reste der anderen Anrede durchsuchen, auch Deklinationen wie `auf Ihren Server` ➡️ `auf deinem Server`.
-* Großschreibung von "du" in `de` ist **nicht beschlossen** (siehe Abschnitt 6). Der Agent schreibt neue Texte klein (`du`), wie in rund 98 % der vorhandenen Übersetzungen, ändert aber bestehendes "Du" nicht eigenmächtig.
-
-## 3. Harte Regeln (Fehler blockieren die Übernahme)
-
-### 3.1 Platzhalter
+#### 1.4.1 Platzhalter
 * Jeder Platzhalter der Quelle steht genau so in der Übersetzung: `%s`, `%1$s`, `%n`, `{user}`, `{{strength}}`. Keine Umbenennung (`{name}` ≠ `{Name}`), keine Übersetzung (`{benutzer}`), nichts weglassen.
 * `%n` darf nur in der **Singularform** fehlen (`Eine Datei`). In der Pluralform bleibt es. Steht `%n` nicht in der Quelle, steht es auch nicht in der Übersetzung.
 * Leerzeichen um Platzhalter wie in der Quelle: `{count} aktiven`, nicht `{count}aktiven`. Ein angeklebtes Wort wird zur Laufzeit zu `5aktiven`.
 * Ausnahme: englischer Genitiv `{user}'s` ➡️ deutscher Genitiv `{user}s` ist richtig.
 
-### 3.2 Markup
+#### 1.4.2 Markup
 * HTML-Tags, Markdown, reStructuredText-Rollen (`:ref:`, `:doc:`, `:kbd:`, `:guilabel:`, `:menuselection:`), Link-Ziele `<…>` und URLs bleiben unverändert.
 * Text **in** Rollen und `` ``…`` `` wird übersetzt, wenn er sichtbarer UI-Text ist (dann mit dem tatsächlichen deutschen UI-String), und bleibt englisch, wenn er Code, ein Befehl, ein Pfad oder ein Konfigurationsschlüssel ist.
 * Markdown-Einrückungen (Listen, Codeblöcke) und zwei Leerzeichen vor einem Zeilenumbruch sind Syntax, keine doppelten Leerzeichen.
 
-### 3.3 Beschlossene Regeln der readme
-Typografie (4.2), Bindestriche (4.3), Wortwahl (4.4) und Anrede (4.1) gelten ohne Ausnahme. Insbesondere:
-* Anführungszeichen `"…"` statt `„…“`, auch wenn die Quelle `“…”` verwendet.
-* Geschütztes Leerzeichen in `z. B.`, vor `…` und zwischen Zahl und `%`, `°`, `€`.
+#### 1.4.3 Typografie
+
+* **Anführungszeichen** wie im Englischen:  `"…"` statt `„…“`, auch wenn die Quelle `“…”` verwendet.
+* **Geschütztes Leerzeichen (nbsp, `U+00A0`)**
+  * vor der Ellipse: `Lade …` ➡️ `Lade` + nbsp + `…`
+  * zwischen Zahl und Einheit bzw. Zeichen – immer, egal ob `%`, `°` oder `€`: `50` + nbsp + `%` *(M4)*
+  * in "z. B.": `z.` + nbsp + `B.` – weder `z.B.` noch `z. B.` mit normalem Leerzeichen. *(M5)*
+* Keine doppelten Leerzeichen. Tipp: Leerzeichen im Editor anzeigen lassen.
+* Sonderzeichen wie `` ` `` aus der Quelle kopieren statt abtippen – besonders wichtig in der Dokumentation (Sphinx).
+
+#### 1.4.4 Beschlossene Regeln
+
 * `Achtung` statt `Warnung`, `einrichten` statt `konfigurieren` (außer beim technischen Vorgang), keine Füllwörter wie `wirklich` oder `erfolgreich`, die nicht in der Quelle stehen.
-* `Administration` statt `Administrator`/`Administratorin`, für ein einzelnes Konto `Administrationskonto`. `Benutzer` statt `Nutzer` und nicht `Benutzende`, aber nur für Nextcloud-Konten: `Privatnutzer`, `Mastodon-Konten` (readme 4.1).
+* `Administration` statt `Administrator`/`Administratorin`, für ein einzelnes Konto `Administrationskonto`. `Benutzer` statt `Nutzer` und nicht `Benutzende`, aber nur für Nextcloud-Konten: `Privatnutzer`, `Mastodon-Konten`.
 * `Gruppenordner` für "group folder" und `Team-Ordner` für "Team folder": zwei verschiedene Dinge.
 * `%n-mal`, `3-mal` statt `%n Mal`.
+* Ein Bindestrich wird immer dann verwendet, wenn er das Wort schneller und besser erfassbar macht.
 
-### 3.4 Prüfskript
-Vor jeder Übernahme läuft `tools/check_translations.py` mit der richtigen Variante. Jeder **Fehler** wird behoben. Jeder **Hinweis** wird entweder behoben oder in der Übergabe begründet (z. B. "die die" in einem Relativsatz ist korrekt).
-
-## 4. Rechtschreibung
-
-Die Prüfberichte vom 13.11.2026 (de: 252, de_DE: 197 Fundstellen) zeigen, wo Übersetzungen tatsächlich falsch sind. Über 80 % davon sind Tippfehler, die kein Regelwerk verhindert, sondern nur sorgfältiges Prüfen. Der Agent liest deshalb jede Übersetzung vor der Übergabe noch einmal Wort für Wort. Er prüft dabei besonders:
+### 1.5. Rechtschreibung
 
 | Fehlerart | Falsch | Richtig |
 |---|---|---|
@@ -74,9 +81,27 @@ Die Prüfberichte vom 13.11.2026 (de: 252, de_DE: 197 Fundstellen) zeigen, wo Ü
 | Nominalisierung | `Importierung` | `Import` |
 | Interjektion | `Upps` | `Ups` |
 
+
+#### 1.5.1 Wortwahl
+| Englisch | Deutsch | Anmerkung |
+|---|---|---|
+| *(nicht in der Quelle)* | ~~wirklich~~, ~~erfolgreich~~ | Füllwörter nicht hinzufügen. `File saved` ➡️ `Datei gespeichert` |
+| Warning | Achtung | nicht "Warnung"; Ausnahme: `Security warning` ➡️ `Sicherheitswarnung` |
+| configure (Verb) | einrichten | "konfigurieren" nur beim technischen Vorgang, z. B. Konfigurationsdatei oder Datenbank |
+| configuration (Nomen) | Konfiguration | nicht "Einrichtung" |
+| Link preview | Link-Vorschau | (nicht Linkvorschau) |
+| master / slave | – | keine Master/Slave-Formulierungen; `Master password` ➡️ `Hauptpasswort` |
+| restrict | einschränken / beschränken | Entscheidung im Einzelfall, der Duden gibt keine klare Vorgabe |
+| paused | angehalten / pausiert | kein fester Begriff; bei Musik "pausiert" |
+| Smart Picker | Smart Picker | bleibt vorerst als Eigenname unübersetzt |
+| user | Benutzer | nicht "Nutzer", nur für Nextcloud-Konten; Ausnahmen siehe 4.1 |
+| Team folder | Team-Ordner | (nicht Teamordner) |
+| group folder | Gruppenordner | eigenes Konzept neben "Team folder" ➡️ "Team-Ordner" (4.3), beide nicht vermischen |
+| *n* times | `%n-mal`, `3-mal`, ausgeschrieben `dreimal` | nicht `%n Mal`; als Nomen aber `zum %n. Mal`, `zum ersten Mal` [Duden](https://www.duden.de/rechtschreibung/mal_zu_irgendeiner_Zeit) |
+
 Produkt- und App-Namen werden wie im Original geschrieben (`Nextcloud`, `Zammad`, `Discourse`, `Recognize`).
 
-## 5. Bestehende Übersetzungen korrigieren
+### 1.6. Bestehende Übersetzungen korrigieren
 
 1. **Aktuelle Fassung laden.** Berichte und Listen veralten: Vor jeder Änderung die aktuelle Übersetzung von Transifex holen. Ist ein Fehler schon behoben oder der Text inzwischen anders, wird nichts geändert.
 2. **Fremde Korrekturvorschläge prüfen, nicht übernehmen.** Ein Vorschlag ist ein Hinweis, keine Vorgabe. Im Bericht vom 13.11.2026 waren unter anderem diese Vorschläge falsch:
@@ -88,13 +113,54 @@ Produkt- und App-Namen werden wie im Original geschrieben (`Nextcloud`, `Zammad`
 5. **Pluralformen** immer gemeinsam ansehen und einheitlich halten.
 6. **Übergabe:** Jede Änderung mit alter Fassung, neuer Fassung und Grund auflisten. Hochgeladene Agenten-Übersetzungen bleiben ungeprüft (unreviewed), bis ein Mensch sie freigibt.
 
-## 6. Was der Agent nicht entscheidet
+### 1.7. Was der Agent nicht entscheidet
 
-Diese Punkte sind offen (readme 4.5) oder nicht beschlossen. Der Agent übernimmt die vorhandene Schreibweise der Ressource und meldet den Fall, statt selbst zu entscheiden:
+Diese Punkte sind offen oder nicht beschlossen. Der Agent übernimmt die vorhandene Schreibweise der Ressource und meldet den Fall, statt selbst zu entscheiden:
 
-* "Remote", z. B. `Remote folder`
+* "Remote", z. B. `Remote folder` – *Entfernter Ordner*, *Externer Ordner* oder *Remote-Ordner*?
 * App-Namen wie *Collectives*
 * "forbidden" (*unzulässig* oder *verboten*)
 * "Federation" / "föderiert"
-* Großschreibung von "du" in `de` (Vorschlag: klein, wie in rund 98 % der vorhandenen Übersetzungen)
 * Wiederholungen, die gewollt sein können, z. B. `Diese Regeln regeln den Zugriff`
+
+## 🔧 2. Automatische Prüfung
+`tools/check_translations.py` prüft Übersetzungen auf die Regeln oben. Benötigt nur Python 3.9+ ohne weitere Pakete.
+
+### 2.1 Prüfskript
+
+Vor jeder Übernahme läuft `tools/check_translations.py` mit der richtigen Variante. Jeder **Fehler** wird behoben. Jeder **Hinweis** wird entweder behoben oder in der Übergabe begründet (z. B. "die die" in einem Relativsatz ist korrekt).
+
+```bash
+# Nextcloud-l10n-Dateien (Variante wird aus dem Dateinamen erkannt: de = informell, de_DE = formell)
+python3 tools/check_translations.py path/to/server/apps/files/l10n/de.json path/to/server/apps/files/l10n/de_DE.json
+
+# .po-Dateien aus Transifex oder ganze Verzeichnisse
+python3 tools/check_translations.py --variant formal translations/
+
+# Tests
+python3 -m unittest discover -s tests
+```
+
+| Code | Stufe | Regel |
+|---|---|---|
+| `placeholder` | Fehler | Platzhalter (`%s`, `%1$s`, `%n`, `{user}`) wie in der Quelle (Regel 1); `%n` nur, wenn es in der Quelle steht |
+| `nbsp-ellipsis` | Fehler | nbsp vor "…" |
+| `nbsp-unit` | Fehler | nbsp zwischen Zahl und `%`, `°`, `€` |
+| `z-b` | Fehler | "z.&nbsp;B." mit nbsp |
+| `quotes` | Fehler | keine deutschen Anführungszeichen |
+| `double-space` | Fehler | keine doppelten Leerzeichen |
+| `master-slave` | Fehler | keine Master/Slave-Formulierungen |
+| `term` | Fehler | Team-Ordner, Link-Vorschau; "group folder" nicht als "Team-Ordner" |
+| `times` | Fehler | `%n-mal` statt `%n Mal` |
+| `wording` | Hinweis | "Benutzer" statt "Nutzer", wenn die Quelle "user" enthält; "Administration" bzw. "Administrationskonto" statt "Administrator(in)" |
+| `formal-in-informal` | Fehler | "Sie/Ihnen/Ihre" mitten im Satz in `de` |
+| `informal-in-formal` | Fehler | "du/dich/dein" in `de_DE` |
+| `filler` | Hinweis | "wirklich"/"erfolgreich" ohne Entsprechung in der Quelle |
+| `warning` | Hinweis | "Warning" ➡️ "Achtung" |
+| `configuration` | Hinweis | "Konfiguration" statt "Einrichtung" |
+| `placeholder-spacing` | Fehler | Platzhalter nicht an ein Wort kleben, wenn die Quelle ein Leerzeichen hat (Genitiv `{user}s` erlaubt) |
+| `doubled-word` | Fehler | doppeltes Wort ("mit mit"); bei Artikeln und "sie" nur Hinweis, da Relativsätze ("die die") korrekt sein können |
+| `old-spelling` | Fehler | alte oder Schweizer Schreibung ("muß", "weiss", "Fusszeile") |
+| `soft-hyphen` | Fehler | weiches Trennzeichen (U+00AD), das nicht in der Quelle steht |
+
+Hinweise sind Kandidaten zur manuellen Prüfung. Mit `--strict` führen auch sie zu Exit-Code 1, mit `--no-hints` werden sie ausgeblendet.
